@@ -120,10 +120,28 @@ def solicitar_codigo(request):
     p = N.persona_por_email(email) or {}
     codigo = "".join(secrets.choice("0123456789") for _ in range(6))
     minutos = int(CFG.get("minutos_codigo", 10))
+    principal = N.admin_principal()
+    aprueba = N.es_admin(email) and principal and email != principal and CFG.get("aprobar_admins", True)
+    if aprueba:
+        minutos = max(minutos, 30)      # da tiempo para que la administradora principal comparta el código
     with N.LOCK:
         u = A.usuario(email)
         u.update(codigo=N.cifrar(codigo), codigo_vence=(dt.datetime.now() + dt.timedelta(minutes=minutos)).isoformat())
         A.guardar_usuario(email, u)
+    if aprueba:
+        # Las demás administradoras no reciben el código: le llega a la principal, que decide si se lo comparte
+        nombre = p.get("nombre") or email
+        np_ = N.nombre_de(principal)
+        html = N._html_codigo(np_, codigo, minutos).replace(
+            "Tu código para entrar", f"Código para que {nombre} entre como administrador(a)")
+        ok, _err = N.enviar_correo(principal, f"{nombre} pide entrar como administrador(a): {codigo}", html,
+                                   f"{nombre} ({email}) está pidiendo entrar al Portal de compromisos SAO6 como administrador(a). "
+                                   f"Si lo autorizas, compártele este código: {codigo}. Vence en {minutos} minutos. "
+                                   "Si no lo pediste, no lo compartas.", siempre_real=True)
+        if not ok:
+            return error("No se pudo enviar el código a la administradora principal. Intenta de nuevo en unos minutos.", 502)
+        N.registrar(email, "Pidió código", detalle=f"Código enviado a {np_} para autorizar el ingreso")
+        return responder({"ok": True, "minutos": minutos, "aprobacion": np_})
     ok, _err = N.enviar_correo(email, f"Tu código para entrar: {codigo}", N._html_codigo(p.get("nombre", ""), codigo, minutos),
                                f"Tu código para entrar al Portal de compromisos SAO6 es {codigo}. Vence en {minutos} minutos.",
                                siempre_real=True)
@@ -153,6 +171,8 @@ def entrar(request):
         A.guardar_usuario(email, u)
     N._intentos.pop(email, None)
     iniciar_sesion(request, email)
+    if N.es_admin(email):
+        N.registrar(email, "Ingresó", detalle="Ingreso como administrador(a)")
     return responder({"ok": True})
 
 
@@ -168,6 +188,7 @@ def sesion(request, email):
     p = N.persona_por_email(email)
     d = N.leer_datos()
     return responder({"email": email, "nombre": (p or {}).get("nombre", ""), "admin": N.es_admin(email),
+                      "principal": N.es_admin(email) and email == N.admin_principal(),
                       "equipo": len(N.equipo_de(email)), "actualizado": d.get("archivo", ""),
                       "revision": N.ESTADO["revision"],
                       "error_actualizacion": N.ESTADO["error"] if N.es_admin(email) else None})
@@ -179,6 +200,13 @@ def mis_tareas(request, email):
     p = N.persona_por_email(email)
     return responder({"nombre": (p or {}).get("nombre", ""), "tareas": N.con_personas(N.tareas_de(email)),
                       "actualizado": d.get("archivo", "")})
+
+
+@api()
+def fijas(request, email):
+    """Instrucciones fijas (estado «Fija» en las actas): visibles para todas las personas."""
+    d = N.leer_datos()
+    return responder({"fijas": N.con_personas(d.get("fijas", [])), "actualizado": d.get("archivo", "")})
 
 
 @api()
@@ -259,7 +287,8 @@ def descargar_mias(request, email):
 
 @api(admin=True)
 def descargar_todas(request, email):
-    ts = N._filtrar(N.leer_datos()["tareas"], request.GET)
+    d = N.leer_datos()
+    ts = N._filtrar(d["tareas"] + d.get("fijas", []), request.GET)
     persona = request.GET.get("persona", "")
     if persona:
         if persona == "__none":
@@ -284,6 +313,7 @@ def descargar_todas(request, email):
 def admin_datos(request, email):
     d = dict(N.leer_datos())
     d["tareas"] = N.con_personas(d["tareas"])
+    d["fijas"] = N.con_personas(d.get("fijas", []))
     return responder(d)
 
 
@@ -312,7 +342,13 @@ def admin_personas(request, email):
                       "celular": re.sub(r"\D", "", str(p.get("celular", "")))[-10:],
                       "jefes": [str(x)[:80] for x in p.get("jefes", []) if str(x).strip()][:5]})
     with N.LOCK:
+        antes = {p["k"]: p for p in N.personas()}
         A.guardar_personas(lista)
+    cambios = [p["nombre"] for p in lista if antes.get(p["k"]) != p]
+    quitadas = [p["nombre"] for k, p in antes.items() if k not in {x["k"] for x in lista}]
+    N.registrar(email, "Editó personas", detalle="; ".join(filter(None, [
+        ("Cambió: " + ", ".join(cambios[:15]) + ("…" if len(cambios) > 15 else "")) if cambios else "",
+        ("Quitó: " + ", ".join(quitadas)) if quitadas else ""])) or "Sin cambios")
     return responder({"ok": True, "cuentas": N._estado_cuentas()})
 
 
@@ -327,6 +363,7 @@ def admin_importar(request, email):
         return error(f"No se pudo leer el listado: {ex}", 400)
     if res is None:
         return error(f"No encontré «{CFG['archivo_correos']}» en la carpeta Comités y reuniones.", 400)
+    N.registrar(email, "Leyó listado", detalle=f"{res[0]} nuevas, {res[1]} actualizadas")
     return responder({"ok": True, "nuevos": res[0], "actualizados": res[1]})
 
 
@@ -366,6 +403,8 @@ def admin_correo(request, email):
             cfg["url_portal"] = str(d["url_portal"]).strip().rstrip("/")
         guardar_json(CONFIG_PATH, cfg)
         CFG.update(cargar_config())
+    N.registrar(email, "Cambió correos", detalle="Configuración de correos automáticos"
+                + (" (incluida la contraseña)" if c.get("clave") else ""))
     return responder({"ok": True})
 
 
@@ -425,15 +464,44 @@ def admin_cerrar(request, email):
     clave = str(d.get("clave", ""))
     if "|" not in clave:
         return error("Tarea no válida.", 400)
-    estado = "Cerrado" if d.get("estado") == "Cerrado" else "Pendiente"
+    estado = d.get("estado") if d.get("estado") in ("Cerrado", "Fija") else "Pendiente"
     nota = str(d.get("nota", "")).strip()[:1000]
     fecha = None
+    if estado == "Fija" and d.get("fecha"):
+        try:
+            fecha = dt.datetime.strptime(str(d["fecha"]), "%Y-%m-%d")
+        except ValueError:
+            return error("Fecha no válida.", 400)
     if estado == "Cerrado":
         try:
             fecha = dt.datetime.strptime(str(d.get("fecha") or dt.date.today().isoformat()), "%Y-%m-%d")
         except ValueError:
             return error("Fecha de cierre no válida.", 400)
     res, cod = N.cerrar_en_acta(clave, estado, fecha, nota, email)
+    return responder(res, cod)
+
+
+@api(admin=True, metodos=("POST",))
+def admin_agregar(request, email):
+    """Agrega un compromiso nuevo en el acta vigente del comité (ítem automático)."""
+    d = cuerpo(request)
+    comite = str(d.get("comite", "")).strip()
+    tarea = str(d.get("tarea", "")).strip()[:1500]
+    resp = str(d.get("responsable", "")).strip()[:200]
+    if not comite or not tarea or not resp:
+        return error("Escribe el comité, la tarea y el responsable.", 400)
+    plazo = str(d.get("plazo", "")).strip()
+    if plazo:
+        try:
+            plazo = dt.datetime.strptime(plazo, "%Y-%m-%d")
+        except ValueError:
+            return error("Plazo no válido.", 400)
+    else:
+        plazo = str(d.get("plazo_texto", "")).strip()[:80] or "Sin definir"
+    fija = d.get("tipo") == "Fija"
+    if fija and not isinstance(plazo, dt.datetime):
+        plazo = dt.datetime.combine(dt.date.today(), dt.time())      # vigente desde hoy
+    res, cod = N.agregar_en_acta(comite, tarea, resp, plazo, email, "Fija" if fija else "Pendiente")
     return responder(res, cod)
 
 
@@ -446,6 +514,7 @@ def admin_codigo(request, email):
     if A.usuario(e).get("bloqueado"):
         return error("Ese correo está bloqueado. Primero permite su acceso.", 400)
     codigo, vence = N.nuevo_codigo_respaldo(e)
+    N.registrar(email, "Código respaldo", detalle=f"Para {N.nombre_de(e)} ({e})")
     return responder({"codigo": codigo[:4] + "-" + codigo[4:], "vence": vence.strftime("%d/%m/%Y")})
 
 
@@ -455,12 +524,13 @@ def admin_bloquear(request, email):
     d = cuerpo(request)
     e = str(d.get("email", "")).strip().lower()
     if N.es_admin(e):
-        return error("No se puede bloquear a una administradora.", 400)
+        return error("No se puede bloquear a un administrador(a).", 400)
     with N.LOCK:
         if d.get("desbloquear"):
             A.quitar_usuario(e)
         else:
             A.guardar_usuario(e, {"bloqueado": True})
+    N.registrar(email, "Desbloqueó" if d.get("desbloquear") else "Bloqueó", detalle=f"{N.nombre_de(e)} ({e})")
     return responder({"ok": True, "cuentas": N._estado_cuentas()})
 
 
@@ -471,5 +541,71 @@ def admin_actualizar(request, email):
         N.revision_completa()
     except Exception as ex:   # noqa
         return error(f"No se pudo completar la revisión: {ex}", 500)
+    N.registrar(email, "Revisión manual", detalle="Hizo la revisión de actas y listado")
     d = N.leer_datos()
     return responder({"ok": True, "total": len(d["tareas"]), "archivo": d.get("archivo")})
+
+
+@api(admin=True)
+def admin_registro(request, email):
+    """Registro de cambios hechos desde el portal, con el nombre de quien los hizo."""
+    return responder({"registro": A.registro(300)})
+
+
+@api(admin=True, metodos=("GET", "POST"))
+def admin_administradores(request, email):
+    """Administradores del portal. Solo la administradora principal puede agregar o quitar."""
+    principal = N.admin_principal()
+    if request.method == "POST":
+        if email != principal:
+            return error("Solo la administradora principal puede cambiar los administradores.", 403)
+        d = cuerpo(request)
+        if "aprobar" in d:      # ¿el código de los demás administradores llega a la principal o a cada uno?
+            with N.LOCK:
+                cfg = leer_json(CONFIG_PATH, {})
+                cfg["aprobar_admins"] = bool(d["aprobar"])
+                guardar_json(CONFIG_PATH, cfg)
+                CFG.update(cargar_config())
+            N.registrar(email, "Cambió aprobación", detalle="Los códigos de los administradores llegan "
+                        + ("a la administradora principal" if d["aprobar"] else "a cada administrador(a)"))
+            return admin_administradores_estado()
+        e = str(d.get("email", "")).strip().lower()
+        if not N.email_valido(e):
+            return error("Escribe un correo válido.", 400)
+        if e == principal:
+            return error("La administradora principal no se puede quitar.", 400)
+        with N.LOCK:
+            cfg = leer_json(CONFIG_PATH, {})
+            lista = [x.strip().lower() for x in cfg.get("administradores", CFG["administradores"])]
+            if principal not in lista:
+                lista.insert(0, principal)
+            if d.get("quitar"):
+                lista = [x for x in lista if x != e]
+            elif e not in lista:
+                lista.append(e)
+            cfg["administradores"] = lista
+            cfg.setdefault("admin_principal", principal)
+            guardar_json(CONFIG_PATH, cfg)
+            CFG.update(cargar_config())
+        N.registrar(email, "Quitó admin" if d.get("quitar") else "Agregó admin", detalle=f"{N.nombre_de(e)} ({e})")
+    return admin_administradores_estado()
+
+
+def admin_administradores_estado():
+    principal = N.admin_principal()
+    return responder({"principal": principal, "nombre_principal": N.nombre_de(principal), "aprobar": CFG.get("aprobar_admins", True),
+                      "administradores": [{"email": x, "nombre": N.nombre_de(x), "principal": x == principal,
+                                           "en_listado": bool(N.persona_por_email(x))} for x in CFG["administradores"]]})
+
+
+@api(admin=True)
+def admin_temas(request, email):
+    """Buscador por temas: lo que se habló en las reuniones (hojas Acta y Cifras). Sin «q», los temas sugeridos."""
+    q = str(request.GET.get("q", "")).strip()[:80]
+    try:
+        if not q:
+            return responder({"sugeridos": N.sugerir_temas()})
+        frag = N.buscar_temas(q)
+    except Exception as ex:   # noqa
+        return error(f"No se pudieron leer las actas: {ex}", 500)
+    return responder({"q": q, "total": len(frag), "fragmentos": frag[:300]})

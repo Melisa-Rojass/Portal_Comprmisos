@@ -96,4 +96,10 @@ def envios(n=30):
 
 
 def registrar_cierre(fecha, por, tarea, estado_, acta):
-    Cierre.objects.create(fecha=fecha, por=por, tarea=tarea[:200], estado=estado_, acta=acta[:300])
+    """Registro de cambios hechos desde el portal (quién, qué y sobre qué tarea o acta)."""
+    Cierre.objects.create(fecha=fecha, por=por, tarea=str(tarea)[:200], estado=str(estado_)[:20], acta=str(acta)[:300])
+
+
+def registro(n=300):
+    return [{"fecha": c.fecha, "por": c.por, "tarea": c.tarea, "accion": c.estado, "detalle": c.acta}
+            for c in Cierre.objects.all()[:n]]

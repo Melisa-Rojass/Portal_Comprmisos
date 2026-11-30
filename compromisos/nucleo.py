@@ -89,11 +89,124 @@ def leer_datos():
     tareas = [{"c": _iso(r[0]), "i": r[1], "r": _iso(r[2]), "t": _iso(r[3]), "p": _iso(r[4]), "pl": _iso(r[5]),
                "e": (_iso(r[6]) or "Pendiente").capitalize(), "fc": _iso(r[7]), "n": _iso(r[8]), "s": _iso(r[9])}
               for r in filas if r[3]]
+    # Las instrucciones fijas (estado «Fija») no son compromisos por cumplir: van aparte, visibles para todos
+    fijas = [t for t in tareas if t["e"] == "Fija"]
+    tareas = [t for t in tareas if t["e"] != "Fija"]
     ultima = max((m for _, m in clave), default=0)
-    datos = {"tareas": tareas, "generado": f"{len(tareas)} compromisos de {len(fuentes)} actas vigentes",
+    datos = {"tareas": tareas, "fijas": fijas,
+             "generado": f"{len(tareas)} compromisos y {len(fijas)} instrucciones fijas de {len(fuentes)} actas vigentes",
              "archivo": dt.datetime.fromtimestamp(ultima).strftime("%d/%m/%Y %H:%M") if ultima else ""}
     _cache.update(mtime=clave, datos=datos)
     return datos
+
+
+# ------------------------------------------------------------------ temas (lo que se habló en las reuniones)
+_cache_temas = {"mtime": None, "frag": []}
+_OMITIR = {"fecha", "hora", "duracion", "fuente", "#", "aspecto"}
+TEMAS_BASE = ["motores", "baterías", "llantas", "frenos", "odómetros", "kilómetros", "pasajeros", "mantenimiento",
+              "carga", "BYD", "buses eléctricos", "conductores", "operadores", "compras", "presupuesto", "inventario",
+              "seguridad", "accidentes", "Siesa", "Administremos", "indicadores", "combustible", "aceite", "repuestos",
+              "garantía", "proveedores", "capacitación", "auditoría", "selección", "bono", "Metro", "rutas"]
+
+
+def temas_fragmentos():
+    """Lo que se habló en cada reunión, sacado de las hojas «Acta» y «Cifras» del acta vigente de cada comité
+    (que traen el historial de reuniones). Se vuelve a leer solo cuando alguna acta cambia."""
+    mod = _script()
+    vig = mod.vigentes(CFG["carpeta_actas"])
+    clave = tuple(sorted((f, os.path.getmtime(f)) for f in vig.values()))
+    if _cache_temas["mtime"] == clave:
+        return _cache_temas["frag"]
+    frag = []
+    for carpeta, f in vig.items():
+        try:
+            wb = openpyxl.load_workbook(f, data_only=True, read_only=True)
+            comite = mod.nombre_comite(wb["Compromisos"]["A1"].value, carpeta)
+        except Exception:   # noqa
+            continue
+        for hoja in ("Acta", "Cifras"):
+            if hoja not in wb.sheetnames:
+                continue
+            reunion, seccion = "", "Resumen"
+            for row in wb[hoja].iter_rows(values_only=True):
+                v = [x for x in row if x not in (None, "")]
+                if not v:
+                    continue
+                primero = str(v[0]).strip()
+                m = re.match(r"Reuni[oó]n del (\d{2})/(\d{2})/(\d{4})", primero)
+                if m:
+                    reunion, seccion = f"{m[3]}-{m[2]}-{m[1]}", "Resumen"
+                    continue
+                if not reunion:
+                    continue
+                if len(v) == 1 and len(primero) < 40:          # título de sección («Decisiones»)
+                    seccion = primero
+                    continue
+                if norm(primero) in _OMITIR or primero == "Tema":
+                    continue
+                if hoja == "Cifras":
+                    texto = f"{primero}: {_iso(v[1]) if len(v) > 1 else ''}" + (f" ({v[2]})" if len(v) > 2 else "")
+                    frag.append({"c": comite, "r": reunion, "s": "Cifras", "ti": "", "tx": texto})
+                elif re.fullmatch(r"\d+", primero):            # fila numerada: tema + detalle, o decisión
+                    if len(v) >= 3:
+                        frag.append({"c": comite, "r": reunion, "s": "Temas" if seccion == "Resumen" else seccion,
+                                     "ti": str(v[1]), "tx": " ".join(str(x) for x in v[2:])})
+                    elif len(v) == 2:
+                        frag.append({"c": comite, "r": reunion, "s": seccion, "ti": "", "tx": str(v[1])})
+                elif len(v) >= 2:                              # «Tema principal», «Puntos clave», «Asistentes»
+                    frag.append({"c": comite, "r": reunion, "s": primero, "ti": "", "tx": " ".join(str(x) for x in v[1:])})
+        try:
+            wb.close()
+        except Exception:   # noqa
+            pass
+    _cache_temas.update(mtime=clave, frag=frag)
+    return frag
+
+
+def _raiz(w):
+    """Singular aproximado para buscar «motores» o «motor» igual."""
+    if len(w) > 5 and w.endswith("es"):
+        return w[:-2]
+    if len(w) > 4 and w.endswith("s"):
+        return w[:-1]
+    return w
+
+
+def _palabras(q):
+    return [w for w in re.findall(r"[a-z0-9ñ]+", norm(q)) if w]
+
+
+def coincide_tema(texto, q):
+    """Todas las palabras de la búsqueda están en el texto, al inicio de una palabra (sin tildes ni mayúsculas;
+    «motores» encuentra también «motor»; los números deben ser completos: 261 no encuentra 2610)."""
+    t = norm(texto)
+    for w in _palabras(q):
+        patron = rf"(?<!\d){w}(?!\d)" if w.isdigit() else rf"(?<![a-z0-9ñ]){re.escape(_raiz(w))}"
+        if not re.search(patron, t):
+            return False
+    return True
+
+
+def buscar_temas(q):
+    frag = [f for f in temas_fragmentos() if coincide_tema(f"{f['ti']} {f['tx']}", q)]
+    frag.sort(key=lambda f: (f["r"], f["c"]), reverse=True)
+    return frag
+
+
+def sugerir_temas():
+    """Temas sugeridos: los buses que más se mencionan y los temas frecuentes, con cuántas veces aparecen."""
+    textos = [f"{f['ti']} {f['tx']}" for f in temas_fragmentos()]
+    textos += [f"{t.get('t')} {t.get('s') or ''} {t.get('n') or ''}" for t in leer_datos()["tareas"] + leer_datos().get("fijas", [])]
+    buses = {}
+    for tx in textos:
+        for n in set(re.findall(r"\bbus(?:es)?\s+(?:n[º°o.]\s*)?(\d{2,4})\b", norm(tx))):
+            buses[n] = buses.get(n, 0) + 1
+    out = [(f"bus {n}", c) for n, c in sorted(buses.items(), key=lambda kv: -kv[1])[:15]]
+    for tema in TEMAS_BASE:
+        c = sum(1 for tx in textos if coincide_tema(tx, tema))
+        if c >= 2:
+            out.append((tema, c))
+    return [{"tema": t, "n": c} for t, c in sorted(out, key=lambda x: -x[1])]
 
 
 def norm(s):
@@ -253,6 +366,30 @@ def importar_listado(origen, lista):
 
 
 # ------------------------------------------------------------------ usuarios
+def admin_principal():
+    """La administradora principal: recibe los códigos de ingreso de las demás administradoras y es la única
+    que puede agregar o quitar administradoras."""
+    return (CFG.get("admin_principal") or (CFG["administradores"] or [""])[0]).strip().lower()
+
+
+def nombre_de(email):
+    p = persona_por_email(email) or {}
+    return p.get("nombre") or email
+
+
+def registrar(por, accion, tarea="", detalle=""):
+    """Deja constancia de un cambio hecho desde el portal con el nombre de quien lo hizo."""
+    try:
+        A.registrar_cierre(dt.datetime.now().strftime("%d/%m/%Y %H:%M"), nombre_de(por), tarea, accion, detalle)
+    except Exception as ex:   # noqa
+        print(f" No se pudo guardar el registro de cambios: {ex}")
+
+
+def _anotar_seguimiento(celda, texto):
+    previo = str(celda.value or "").strip()
+    celda.value = f"{previo}\n{texto}" if previo else texto
+
+
 def es_admin(email):
     return email in CFG["administradores"]
 
@@ -336,7 +473,7 @@ def _fmt(d):
 
 def _vencida(t):
     pl = t.get("pl") or ""
-    return t.get("e") != "Cerrado" and re.fullmatch(r"\d{4}-\d{2}-\d{2}", pl) and pl < dt.date.today().isoformat()
+    return t.get("e") not in ("Cerrado", "Fija") and re.fullmatch(r"\d{4}-\d{2}-\d{2}", pl) and pl < dt.date.today().isoformat()
 
 
 def _por_vencer(t, dias=7):
@@ -620,6 +757,23 @@ COLS_XL = [("Comité / reunión", 30), ("ID", 6), ("Reunión", 12), ("Compromiso
            ("Notas del responsable", 40)]
 
 
+_ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def ordenar_tareas(tareas):
+    """Igual que en la página: cada comité completo por número de ítem; los comités, de la reunión más antigua
+    a la más reciente."""
+    ini = {}
+    for t in tareas:
+        r = str(t.get("r") or "")
+        r = r if _ISO.fullmatch(r) else "9999"
+        ini[t.get("c")] = min(ini.get(t.get("c"), r), r)
+
+    def clave(t):
+        return (ini[t.get("c")], str(t.get("c")), int(t["i"]) if str(t.get("i")).isdigit() else 0)
+    return sorted(tareas, key=clave)
+
+
 def _excel(tareas, titulo, notas=None):
     """Excel de compromisos (mismo formato del portal original)."""
     from openpyxl.styles import Alignment, Font, PatternFill
@@ -642,10 +796,10 @@ def _excel(tareas, titulo, notas=None):
         ws.column_dimensions[get_column_letter(i)].width = w
     def fecha(v):
         return dt.datetime.strptime(v, "%Y-%m-%d") if v and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) else v
-    orden = sorted(tareas, key=lambda t: (t.get("e") == "Cerrado", not _vencida(t), t.get("pl") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", t.get("pl") or "") else "9999"))
+    orden = ordenar_tareas(tareas)
     for r, t in enumerate(orden, 5):
         v = _vencida(t)
-        est = "Vencido" if v else ("Cerrado" if t.get("e") == "Cerrado" else "Pendiente")
+        est = "Vencido" if v else ("Cerrado" if t.get("e") == "Cerrado" else "Fija" if t.get("e") == "Fija" else "Pendiente")
         atraso = (dt.date.today() - dt.date.fromisoformat(t["pl"])).days if v else None
         vals = [t.get("c"), t.get("i"), fecha(t.get("r")), t.get("t"), t.get("p"), fecha(t.get("pl")), est, atraso, fecha(t.get("fc")), t.get("n"), t.get("s"),
                 (notas or {}).get(_clave(t))]
@@ -668,14 +822,16 @@ def _excel(tareas, titulo, notas=None):
 
 
 def _filtrar(tareas, a):
-    estado, comite, q = a.get("estado", "Todas"), a.get("comite", ""), norm(a.get("q", ""))
+    """estado: «Todas» o uno o varios separados por coma (Pendiente, Vencido, Cerrado, Fija)."""
+    estados = {x.strip() for x in str(a.get("estado") or "Todas").split(",") if x.strip()}
+    comite, q = a.get("comite", ""), norm(a.get("q", ""))
     out = []
     for t in tareas:
-        if estado == "Pendiente" and t.get("e") == "Cerrado":
-            continue
-        if estado == "Vencido" and not _vencida(t):
-            continue
-        if estado == "Cerrado" and t.get("e") != "Cerrado":
+        if "Todas" not in estados and not any((
+                "Pendiente" in estados and t.get("e") not in ("Cerrado", "Fija"),
+                "Vencido" in estados and _vencida(t),
+                "Cerrado" in estados and t.get("e") == "Cerrado",
+                "Fija" in estados and t.get("e") == "Fija")):
             continue
         if comite and norm(comite) not in norm(t.get("c") or ""):
             continue
@@ -747,6 +903,14 @@ def _estado_cuentas():
     return out
 
 
+def _permitir_fija(ws):
+    """Agrega «Fija» a la lista desplegable de Estado del acta (para que Excel la acepte)."""
+    for dv in ws.data_validations.dataValidation:
+        f = str(dv.formula1 or "")
+        if "Pendiente" in f and "Cerrado" in f and "Fija" not in f:
+            dv.formula1 = f[:-1] + ',Fija"' if f.endswith('"') else f
+
+
 def cerrar_en_acta(clave, estado, fecha, nota, por):
     """Escribe el cierre (o reapertura) de un compromiso en el acta vigente del comité.
     Devuelve (respuesta, código HTTP) igual que el portal original."""
@@ -769,10 +933,23 @@ def cerrar_en_acta(clave, estado, fecha, nota, por):
             ws.cell(fila, 6).value = estado
             formato = next((c.number_format for c in ws["G"] if c.row > fila_hdr and c.row != fila
                             and isinstance(c.value, dt.datetime) and not c.number_format.startswith("yyyy-mm-dd h")), "dd/mm/yyyy")
-            ws.cell(fila, 7).value = fecha
-            if fecha:
-                ws.cell(fila, 7).number_format = formato
-            ws.cell(fila, 8).value = nota or None
+            hoy_txt = dt.date.today().strftime("%d/%m/%Y")
+            previo = str(ws.cell(fila, 6).value or "").strip().capitalize()
+            accion = {"Cerrado": "Cerrada", "Fija": "Convertida en instrucción fija",
+                      "Pendiente": "Desfijada (vuelve a pendiente)" if previo == "Fija" else "Reabierta"}[estado]
+            _anotar_seguimiento(ws.cell(fila, 9), f"{accion} desde el portal el {hoy_txt} por {nombre_de(por)}.")
+            if estado == "Fija":
+                # Instrucción fija: sin fecha de cierre; el plazo pasa a ser «vigente desde»
+                _permitir_fija(ws)
+                ws.cell(fila, 7).value = None
+                if fecha:
+                    ws.cell(fila, 5).value = fecha
+                    ws.cell(fila, 5).number_format = formato
+            else:
+                ws.cell(fila, 7).value = fecha
+                if fecha:
+                    ws.cell(fila, 7).number_format = formato
+                ws.cell(fila, 8).value = nota or None
             wb.calculation.fullCalcOnLoad = True     # Excel recalcula los conteos del acta al abrirla
             wb.save(tmp)
             os.replace(tmp, ruta)
@@ -784,8 +961,93 @@ def cerrar_en_acta(clave, estado, fecha, nota, por):
             return {"error": "El acta está abierta en Excel (por ti o por otra persona). Ciérrala e intenta de nuevo."}, 409
         except Exception as ex:   # noqa
             return {"error": f"No se pudo guardar el acta: {ex}"}, 500
-        A.registrar_cierre(dt.datetime.now().strftime("%d/%m/%Y %H:%M"), por, clave, estado, os.path.basename(ruta))
+        registrar(por, {"Cerrado": "Cerró", "Fija": "Fijó", "Pendiente": "Desfijó" if previo == "Fija" else "Reabrió"}[estado], clave,
+                  (f"Nota: {nota} · " if nota and estado == "Cerrado" else "") + os.path.basename(ruta))
     return {"ok": True, "acta": os.path.relpath(ruta, CFG["carpeta_actas"])}, 200
+
+
+def agregar_en_acta(comite, tarea, responsable, plazo, por, estado="Pendiente"):
+    """Agrega un compromiso nuevo al final de la lista del acta vigente del comité, con el ítem siguiente
+    (automático). Corre el bloque «Resumen» una fila hacia abajo y amplía sus conteos.
+    plazo: datetime o texto («Próximo comité»). Devuelve (respuesta, código HTTP)."""
+    import copy
+    try:
+        ruta = acta_de_comite(comite)
+    except Exception as ex:   # noqa
+        return {"error": f"No se pudo buscar el acta: {ex}"}, 500
+    if not ruta:
+        return {"error": f"No encontré el acta vigente de «{comite}»."}, 404
+    tmp = os.path.join(os.path.dirname(ruta), "._portal_guardando.xlsx")
+    with LOCK:
+        try:
+            wb = openpyxl.load_workbook(ruta)
+            ws = wb["Compromisos"]
+            hdr = next((c.row for c in ws["A"] if c.value == "ID"), None)
+            if not hdr:
+                return {"error": "El acta no tiene la tabla de compromisos (encabezado «ID»)."}, 400
+            filas = [c.row for c in ws["A"] if c.row > hdr and isinstance(c.value, (int, float))]
+            ult = max(filas) if filas else hdr
+            nuevo_id = int(max((ws.cell(r, 1).value for r in filas), default=0)) + 1
+            nueva = ult + 1
+            # Bloque de abajo (fila en blanco + Resumen + notas): se corre una fila sin tocar las filas vacías con formato
+            fin = max((c.row for row in ws.iter_rows(min_row=nueva) for c in row if c.value not in (None, "")), default=0)
+            if fin >= nueva:
+                fusiones = [m for m in list(ws.merged_cells.ranges) if m.min_row >= nueva]
+                for m in fusiones:
+                    ws.unmerge_cells(str(m))
+                alturas = {r: ws.row_dimensions[r].height for r in range(nueva, fin + 1)}
+                ws.move_range(f"A{nueva}:{openpyxl.utils.get_column_letter(max(9, ws.max_column))}{fin}", rows=1)
+                for r in range(nueva, fin + 2):
+                    ws.row_dimensions[r].height = alturas.get(r - 1)
+                for m in fusiones:
+                    m.shift(row_shift=1)
+                    ws.merge_cells(str(m))
+                rango = re.compile(rf"(\$?[A-I]\$?{hdr + 1}:\$?[A-I]\$?){ult}\b")
+                for row in ws.iter_rows(min_row=nueva + 1, max_row=fin + 1):
+                    for c in row:
+                        if isinstance(c.value, str) and c.value.startswith("="):
+                            c.value = rango.sub(lambda mm: f"{mm.group(1)}{nueva}", c.value)
+            # Fila nueva con el mismo formato de la última tarea
+            for col in range(1, 10):
+                ori, dst = ws.cell(ult, col), ws.cell(nueva, col)
+                if ori.has_style:
+                    dst._style = copy.copy(ori._style)
+            ws.row_dimensions[nueva].height = ws.row_dimensions[ult].height
+            m = re.match(r"(\d{4}-\d{2}-\d{2})", os.path.basename(ruta))
+            reunion = dt.datetime.strptime(m.group(1), "%Y-%m-%d") if m else dt.datetime.combine(dt.date.today(), dt.time())
+            formato = next((ws.cell(r, 2).number_format for r in filas if isinstance(ws.cell(r, 2).value, dt.datetime)), "dd/mm/yyyy")
+            if estado == "Fija":
+                _permitir_fija(ws)
+            valores = [nuevo_id, reunion, tarea, responsable, plazo, estado, None, None,
+                       f"Agregada desde el portal el {dt.date.today():%d/%m/%Y} por {nombre_de(por)}"
+                       + (" como instrucción fija." if estado == "Fija" else ".")]
+            for col, v in enumerate(valores, 1):
+                ws.cell(nueva, col).value = v
+            ws.cell(nueva, 2).number_format = formato
+            ws.cell(nueva, 5).number_format = formato if isinstance(plazo, dt.datetime) else "General"
+            wb.calculation.fullCalcOnLoad = True
+            wb.save(tmp)
+            os.replace(tmp, ruta)
+        except PermissionError:
+            try:
+                os.remove(tmp)
+            except Exception:   # noqa
+                pass
+            return {"error": "El acta está abierta en Excel (por ti o por otra persona). Ciérrala e intenta de nuevo."}, 409
+        except Exception as ex:   # noqa
+            return {"error": f"No se pudo guardar el acta: {ex}"}, 500
+        registrar(por, "Agregó fija" if estado == "Fija" else "Agregó", f"{comite}|{nuevo_id}",
+                  f"{tarea[:120]} · Responsable: {responsable} · {os.path.basename(ruta)}")
+    # Aviso al responsable sin esperar la revisión de las 11:00 / 4:00
+    threading.Thread(target=lambda: _avisar_nuevas(), daemon=True).start()
+    return {"ok": True, "id": nuevo_id, "acta": os.path.relpath(ruta, CFG["carpeta_actas"])}, 200
+
+
+def _avisar_nuevas():
+    try:
+        revisar_correos(avisos=True)
+    except Exception as ex:   # noqa
+        print(f" No se pudo enviar el aviso de la tarea nueva: {ex}")
 
 
 def nuevo_codigo_respaldo(e):

@@ -39,6 +39,14 @@ input[type=search]{flex:1;min-width:200px}
 .task.venc{border-left-color:var(--rojo);background:#FDF0EF}
 .task.venc .t{color:#7A0000}
 .task.cerr{background:#FAFDF8}
+mark{background:#FFF2CC;color:inherit;padding:0 1px;border-radius:2px}
+.frag{background:#fff;border:1px solid var(--line);border-left:4px solid var(--vt);border-radius:8px;padding:10px 14px;margin-bottom:8px}
+.frag .top{font-size:12px;color:var(--g);margin-bottom:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.frag .ti{font-weight:bold;color:var(--vo)}.frag .tx{font-size:14px;line-height:1.4}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}.sug button{border:1px solid var(--line);background:#fff;color:var(--vo);border-radius:16px;padding:4px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+.sug button:hover,.sug button.on{background:var(--vc);border-color:var(--vt)}.sug button span{color:var(--g);font-size:11px;margin-left:3px}
+.task.fija{border-left-color:var(--vo);background:#F7FAF8}
+.pill.f{background:var(--vo);color:#fff;display:inline-flex;align-items:center;gap:4px}
 .emo{font-family:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;font-size:13px;line-height:1}
 .fel{color:var(--vo);font-weight:600;font-size:12px}
 .task .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--g);margin-bottom:6px}
@@ -117,8 +125,10 @@ table.rk td.num a:hover{background:var(--vc)}td.vr{color:var(--rojo);font-weight
   <div id="vcb" hidden></div>
   <nav class="tabs" id="tabs" hidden>
     <button data-v="mias" class="on">Mis tareas</button>
+    <button data-v="fijas">Instrucciones fijas</button>
     <button data-v="todas">Todas las tareas</button>
     <button data-v="ind">Indicadores</button>
+    <button data-v="temas">Temas</button>
     <button data-v="personas">Responsables y correos</button>
     <button data-v="datos">Datos</button>
   </nav>
@@ -128,12 +138,12 @@ table.rk td.num a:hover{background:var(--vc)}td.vr{color:var(--rojo);font-weight
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let me=null,isAdmin=false,esJefe=false,verComo=null,guardado=null,admins=[],misNotas={},notasTodos={};
-let mias=null, datos=null, personas=null;
+let mias=null, datos=null, personas=null, fijasCache=null;
 let vista='mias', filtroEstado='Pendiente';
 const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const isISO=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
 const fmt=s=>isISO(s)?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):(s||'—');
-const vencida=t=>t.e!=='Cerrado'&&isISO(t.pl)&&t.pl<hoy();
+const vencida=t=>t.e!=='Cerrado'&&t.e!=='Fija'&&isISO(t.pl)&&t.pl<hoy();
 const diasV=t=>Math.round((new Date(hoy())-new Date(t.pl))/864e5);
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 
@@ -149,24 +159,26 @@ function personasDeTarea(t,map){const out=new Set();nombres(t.p).forEach(a=>{con
 
 // ---------- tarjetas ----------
 const ICON_NOTA='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 3v18" stroke="currentColor" stroke-width="1.8"/><path d="M3 7h3M3 12h3M3 17h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 8h4M12 12h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+const ICON_MAS='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-3px"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const ICON_PIN='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 14v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const ICON_CIERRE='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 12.3l2.7 2.7L16.2 9.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ICON_GRUPO='<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="vertical-align:-2px"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17" cy="9" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M16.5 14.2c2.4.2 4 1.7 4.5 4.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const compartida=t=>(t.comp||nombres(t.p)).length>1;
 const claveT=t=>`${t.c}|${t.i}`;
 function tarjeta(t,showResp){
-  const v=vencida(t), c=t.e==='Cerrado', k=claveT(t), mi=misNotas[k];
+  const v=vencida(t), c=t.e==='Cerrado', fj=t.e==='Fija', k=claveT(t), mi=misNotas[k];
   const otras=isAdmin?(notasTodos[k]||[]).filter(n=>n.email!==me?.email):[];
-  const cls=c?'cerr':v?'venc':'pend';
-  const est=c?'<span class="pill c"><span class="emo" aria-hidden="true">🎉</span> Cerrado</span><span class="fel">¡Felicitaciones, tarea cumplida!</span>':v?`<span class="pill v">Vencido · ${diasV(t)} d</span>`:'<span class="pill p">Pendiente</span>';
+  const cls=fj?'fija':c?'cerr':v?'venc':'pend';
+  const est=fj?`<span class="pill f">${ICON_PIN} Instrucción fija</span>`:c?'<span class="pill c"><span class="emo" aria-hidden="true">🎉</span> Cerrado</span><span class="fel">¡Felicitaciones, tarea cumplida!</span>':v?`<span class="pill v">Vencido · ${diasV(t)} d</span>`:'<span class="pill p">Pendiente</span>';
   return `<div class="task ${cls}" data-k="${esc(k)}" data-sr="${showResp?1:0}">
     <div class="top">${est}${compartida(t)?`<span class="pill sh">${ICON_GRUPO} Compartida</span>`:''}<b>${esc(t.c)}</b><span>· Reunión del ${fmt(t.r)}</span><span>· #${esc(t.i)}</span>
-      ${puedeNotar(k)?`<button class="nb ${mi?'on':''}" data-nota="${esc(k)}" title="${mi?'Ver o editar mi nota':'Agregar una nota'}" aria-label="Nota de la tarea">${ICON_NOTA}${mi?'<i></i>':''}</button>`:''}${isAdmin&&!verComo&&!c?`<button class="nb cb" data-cierre="${esc(k)}" title="Cerrar la tarea (solo administradora; se guarda en el acta)" aria-label="Cerrar la tarea">${ICON_CIERRE}</button>`:''}</div>
+      ${puedeNotar(k)?`<button class="nb ${mi?'on':''}" data-nota="${esc(k)}" title="${mi?'Ver o editar mi nota':'Agregar una nota'}" aria-label="Nota de la tarea">${ICON_NOTA}${mi?'<i></i>':''}</button>`:''}${isAdmin&&!verComo&&fj?`<button class="nb cb on" data-desfijar="${esc(k)}" title="Desfijar: vuelve a ser una tarea pendiente (solo administradora; se guarda en el acta)" aria-label="Desfijar">${ICON_PIN}</button>`:''}${isAdmin&&!verComo&&!c&&!fj?`<button class="nb cb" data-fijar="${esc(k)}" title="Convertir en instrucción fija (solo administradora; se guarda en el acta)" aria-label="Convertir en instrucción fija">${ICON_PIN}</button>`:''}${isAdmin&&!verComo&&!c?`<button class="nb cb" data-cierre="${esc(k)}" title="${fj?'Dar por terminada la instrucción fija':'Cerrar la tarea'} (solo administradora; se guarda en el acta)" aria-label="Cerrar la tarea">${ICON_CIERRE}</button>`:''}</div>
     <div class="t">${esc(t.t)}</div>
     <div class="meta">
       ${compartida(t)?(()=>{const todos=t.comp||nombres(t.p);const otros=showResp?todos:todos.filter(n=>norm(n)!==norm(me?.nombre||''));
         return `<div class="shw"><span>${showResp?'Responsables':'Compartida con'}:</span> ${otros.map(n=>`<span class="chip">${esc(n)}</span>`).join(' ')}</div>`})()
         :showResp?`<div><span>Responsable:</span> ${esc((t.comp||[t.p])[0]||t.p)}</div>`:''}
-      <div><span>Plazo:</span> <b ${v?'class="bad"':''}>${esc(fmt(t.pl))}</b></div>
+      ${fj?`<div><span>Vigente desde:</span> <b>${esc(fmt(t.pl))}</b>${isISO(t.pl)&&t.pl>hoy()?' <span class="amt">(próximamente)</span>':''}</div>`:`<div><span>Plazo:</span> <b ${v?'class="bad"':''}>${esc(fmt(t.pl))}</b></div>`}
       ${c?`<div><span>Cerrado el:</span> ${esc(fmt(t.fc))}</div>`:''}
     </div>
     ${t.n?`<div class="extra"><b>Nota de cierre:</b> ${esc(t.n)}</div>`:''}
@@ -176,7 +188,7 @@ function tarjeta(t,showResp){
   </div>`;
 }
 function puedeNotar(k){if(verComo)return false;return isAdmin||(mias?.tareas||[]).some(t=>claveT(t)===k)}
-function buscarTarea(k){return (mias?.tareas||[]).find(t=>claveT(t)===k)||(datos?.tareas||[]).find(t=>claveT(t)===k)}
+function buscarTarea(k){return (mias?.tareas||[]).find(t=>claveT(t)===k)||(datos?.tareas||[]).find(t=>claveT(t)===k)||(fijasCache||[]).find(t=>claveT(t)===k)}
 function refrescarTarjetas(k){document.querySelectorAll('.task[data-k]').forEach(el=>{if(el.dataset.k===k){const t=buscarTarea(k);if(t)el.outerHTML=tarjeta(t,el.dataset.sr==='1')}})}
 function abrirNota(k){
   const t=buscarTarea(k); if(!t)return; const mi=misNotas[k];
@@ -200,7 +212,7 @@ function abrirNota(k){
 
 function abrirCierre(k){
   const t=buscarTarea(k); if(!t||t.e==='Cerrado')return;
-  modal(`<h2>Cerrar la tarea</h2>
+  modal(`<h2>${t.e==='Fija'?'Dar por terminada la instrucción fija':'Cerrar la tarea'}</h2>
     <p class="muted" style="font-size:12.5px;margin-top:-4px">${esc(t.c)} · #${esc(t.i)} · ${esc(t.p||'')}<br>${esc(t.t.length>180?t.t.slice(0,180)+'…':t.t)}</p>
     <label class="fl" style="display:block">Fecha de cierre<input type="date" id="cf" value="${hoy()}" style="max-width:200px"></label>
     <label class="fl" style="display:block;margin-top:10px">Nota de cierre<textarea id="cn" maxlength="1000" rows="4" style="display:block;width:100%;font:inherit;padding:8px;border:1px solid #cfd6cb;border-radius:6px;margin-top:3px" placeholder="Cómo se cerró…">${esc(t.n||'')}</textarea></label>
@@ -211,15 +223,150 @@ function abrirCierre(k){
   $('#cok').onclick=async()=>{$('#cok').disabled=true;$('#cok').textContent='Guardando…';
     const r=await api('/api/admin/cerrar',{clave:k,estado:'Cerrado',fecha:$('#cf').value,nota:$('#cn').value});
     if(r.error){$('#cok').disabled=false;$('#cok').textContent='Cerrar tarea';$('#cerr').innerHTML=`<div class="msg e">${esc(r.error)}</div>`;return}
-    const [m]=await Promise.all([api('/api/mis-tareas'),cargarAdmin()]); if(!m.error)mias=m;
+    await recargarTodo();
     cerrarModal(); render()};
+}
+// Nueva tarea (solo administradora): se agrega al final de la lista del acta vigente del comité, con el ítem siguiente.
+function abrirNueva(comite){
+  const comites=[...new Set((datos?.tareas||[]).map(t=>t.c))].sort();
+  const nombresP=[...new Set((personas?.personas||[]).map(p=>p.nombre).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  const est='display:block;width:100%;font:inherit;padding:8px;border:1px solid #cfd6cb;border-radius:6px;margin-top:3px';
+  modal(`<h2>Nueva tarea</h2>
+    <p class="muted" style="font-size:12.5px;margin-top:-4px">Se agrega al final de la lista de compromisos del acta vigente del comité, con el número de ítem siguiente.</p>
+    <label class="fl" style="display:block;margin-bottom:10px">Tipo<select id="ntp" style="${est}"><option value="Pendiente">Tarea (compromiso con plazo)</option><option value="Fija">Instrucción fija (aplica a partir de una fecha)</option></select></label>
+    <label class="fl" style="display:block">Reunión o comité<select id="nc" style="${est}"><option value="">Elige…</option>${comites.map(c=>`<option ${c===comite?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+    <label class="fl" style="display:block;margin-top:10px">Tarea<textarea id="nt" maxlength="1500" rows="3" style="${est}" placeholder="Qué se debe hacer…"></textarea></label>
+    <label class="fl" style="display:block;margin-top:10px">Responsables <span style="font-size:11px">(puedes agregar varios)</span>${combo('nr','Escribe un nombre y elígelo o pulsa Enter…','')}</label>
+    <div id="nrs" class="shw" style="margin-top:4px"></div>
+    <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
+      <label class="fl" style="flex:0 0 170px"><span id="npl">Plazo</span><input type="date" id="np" min="${hoy()}"></label>
+      <label class="fl" style="flex:1 1 180px" id="nptw">o plazo en texto<input id="npt" maxlength="80" placeholder="p. ej. Próximo comité"></label></div>
+    <p class="muted" style="font-size:11.5px;margin:8px 0 12px">Si el acta está abierta en Excel, ciérrala antes. Al responsable le llega el aviso de tarea nueva.</p>
+    <div id="nerr"></div>
+    <div style="text-align:right"><button class="btn sec" id="mno">Cancelar</button> <button class="btn" id="nok">Agregar tarea</button></div>`);
+  const resp=[];
+  const pintarResp=()=>{$('#nrs').innerHTML=resp.map((n,i)=>`<span class="chip">${esc(n)}<button type="button" data-qr="${i}" title="Quitar" aria-label="Quitar a ${esc(n)}">×</button></span>`).join('');
+    $('#nrs').querySelectorAll('[data-qr]').forEach(b=>b.onclick=()=>{resp.splice(+b.dataset.qr,1);pintarResp()})};
+  const agregarResp=v=>{v=String(v||'').trim(); if(v&&!resp.some(x=>norm(x)===norm(v)))resp.push(v); $('#nr').value=''; pintarResp()};
+  activarCombo('nr',nombresP,()=>{const v=$('#nr').value.trim(); if(nombresP.some(n=>n===v))agregarResp(v)});
+  $('#nr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if($('#nr').value.trim())agregarResp($('#nr').value)}});
+  $('#ntp').onchange=()=>{const f=$('#ntp').value==='Fija';$('#npl').textContent=f?'Vigente desde':'Plazo';$('#nptw').hidden=f;
+    $('#np').min=f?'':hoy(); if(f&&!$('#np').value)$('#np').value=hoy()};
+  $('#mno').onclick=cerrarModal; (comite?$('#nt'):$('#nc')).focus();
+  $('#nok').onclick=async()=>{
+    const d={tipo:$('#ntp').value,comite:$('#nc').value,tarea:$('#nt').value.trim(),responsable:(agregarResp($('#nr').value),resp.join(' / ')),plazo:$('#np').value,plazo_texto:$('#npt').value.trim()};
+    if(!d.comite||!d.tarea||!d.responsable){$('#nerr').innerHTML='<div class="msg e">Elige el comité y escribe la tarea y al menos un responsable.</div>';return}
+    $('#nok').disabled=true;$('#nok').textContent='Guardando…';
+    const r=await api('/api/admin/agregar',d);
+    if(r.error){$('#nok').disabled=false;$('#nok').textContent='Agregar tarea';$('#nerr').innerHTML=`<div class="msg e">${esc(r.error)}</div>`;return}
+    await recargarTodo();
+    cerrarModal(); render();
+    modal(`<h2>${d.tipo==='Fija'?'Instrucción fija agregada':'Tarea agregada'}</h2><p>Quedó como el <b>ítem ${esc(r.id)}</b> del acta de <b>${esc(d.comite)}</b>.</p><div style="text-align:right"><button class="btn" id="mno">Listo</button></div>`);
+    $('#mno').onclick=cerrarModal};
+}
+async function recargarTodo(){
+  const [m,f]=await Promise.all([api('/api/mis-tareas'),api('/api/fijas'),cargarAdmin()]);
+  if(!m.error)mias=m; if(!f.error)fijasCache=f.fijas;
+}
+function abrirFijar(k){
+  const t=buscarTarea(k); if(!t||t.e==='Cerrado'||t.e==='Fija')return;
+  modal(`<h2>Convertir en instrucción fija</h2>
+    <p class="muted" style="font-size:12.5px;margin-top:-4px">${esc(t.c)} · #${esc(t.i)} · ${esc(t.p||'')}<br>${esc(t.t.length>180?t.t.slice(0,180)+'…':t.t)}</p>
+    <p style="font-size:13px">Deja de contar como pendiente y pasa a la pestaña <b>Instrucciones fijas</b>, visible para todas las personas. En el acta su estado queda «Fija».</p>
+    <label class="fl" style="display:block">Vigente desde<input type="date" id="fd" value="${isISO(t.pl)?t.pl:hoy()}" style="max-width:200px"></label>
+    <p class="muted" style="font-size:11.5px;margin:8px 0 12px">Si el acta está abierta en Excel, ciérrala antes.</p>
+    <div id="ferr"></div>
+    <div style="text-align:right"><button class="btn sec" id="mno">Cancelar</button> <button class="btn" id="fok">Convertir en fija</button></div>`);
+  $('#mno').onclick=cerrarModal;
+  $('#fok').onclick=async()=>{$('#fok').disabled=true;$('#fok').textContent='Guardando…';
+    const r=await api('/api/admin/cerrar',{clave:k,estado:'Fija',fecha:$('#fd').value});
+    if(r.error){$('#fok').disabled=false;$('#fok').textContent='Convertir en fija';$('#ferr').innerHTML=`<div class="msg e">${esc(r.error)}</div>`;return}
+    await recargarTodo(); cerrarModal(); render()};
+}
+// ---------- Temas: qué se ha hablado de algo (bus 261, baterías…) en las actas y en qué tareas aparece ----------
+let temaQ='', temasSug=null;
+const raiz=w=>w.length>5&&w.endsWith('es')?w.slice(0,-2):w.length>4&&w.endsWith('s')?w.slice(0,-1):w;
+const palabras=q=>(norm(q).match(/[a-z0-9ñ]+/g)||[]);
+function coincideTema(texto,q){const t=norm(texto);return palabras(q).every(w=>/^\d+$/.test(w)?new RegExp('(^|\\D)'+w+'(\\D|$)').test(t):new RegExp('(^|[^a-z0-9ñ])'+raiz(w)).test(t))}
+function resaltar(texto,q){
+  const acc={a:'[aáàä]',e:'[eéèë]',i:'[iíìï]',o:'[oóòö]',u:'[uúùü]',n:'[nñ]'};
+  const ws=palabras(q); if(!ws.length)return esc(texto);
+  const pat=ws.map(w=>/^\d+$/.test(w)?`(?<!\\d)${w}(?!\\d)`:`(?<![\\p{L}\\d])${[...raiz(w)].map(c=>acc[c]||c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('')}[\\p{L}]*`).join('|');
+  const re=new RegExp(pat,'giu'); let out='',i=0,m; texto=String(texto??'');
+  while((m=re.exec(texto))){if(!m[0]){re.lastIndex++;continue}out+=esc(texto.slice(i,m.index))+'<mark>'+esc(m[0])+'</mark>';i=m.index+m[0].length}
+  return out+esc(texto.slice(i));
+}
+async function vistaTemas(){
+  const el=$('#view');
+  if(!temasSug||!fijasCache){el.innerHTML='<div class="empty">Cargando temas…</div>';
+    const [r,f]=await Promise.all([temasSug?{sugeridos:temasSug}:api('/api/admin/temas'),fijasCache?{fijas:fijasCache}:api('/api/fijas')]);
+    temasSug=r.error?[]:r.sugeridos; if(!f.error)fijasCache=f.fijas}
+  if(vista!=='temas')return;
+  el.innerHTML=`<p class="muted" style="margin-top:0">Busca un tema para ver qué se ha hablado de él en las reuniones (temas, puntos clave, decisiones y cifras de las actas) y en qué tareas aparece. Elige uno sugerido o escribe el que quieras (por ejemplo «bus 261» o «motores»).</p>
+    <div class="toolbar">${combo('tq','Tema: escribe para buscar…',temaQ)}<button class="btn" id="tbus">Buscar</button></div>
+    <div class="sug">${temasSug.slice(0,24).map(x=>`<button data-tema="${esc(x.tema)}" class="${norm(x.tema)===norm(temaQ)?'on':''}">${esc(x.tema)}<span>${x.n}</span></button>`).join('')}</div>
+    <div id="tres">${temaQ?'':'<div class="empty">Elige un tema o escribe uno para empezar.</div>'}</div>`;
+  let t0=null;
+  const buscar=async()=>{temaQ=$('#tq').value.trim();
+    document.querySelectorAll('[data-tema]').forEach(b=>b.classList.toggle('on',norm(b.dataset.tema)===norm(temaQ)));
+    if(!temaQ){$('#tres').innerHTML='<div class="empty">Elige un tema o escribe uno para empezar.</div>';return}
+    $('#tres').innerHTML='<p class="muted">Buscando…</p>'; const q=temaQ;
+    const r=await api('/api/admin/temas?q='+encodeURIComponent(q)); if(q!==temaQ)return;
+    if(r.error){$('#tres').innerHTML=`<div class="msg e">${esc(r.error)}</div>`;return}
+    const ts=ordenar([...(datos?.tareas||[]),...(fijasCache||[])].filter(t=>coincideTema(`${t.t} ${t.s||''} ${t.n||''}`,q)));
+    const porR={}; r.fragmentos.forEach(f=>{const k=f.r+'|'+f.c;(porR[k]=porR[k]||[]).push(f)});
+    $('#tres').innerHTML=`<div class="kpis" style="grid-template-columns:repeat(2,1fr)"><div class="kpi"><b>${r.total}</b><span>Menciones en las actas</span></div><div class="kpi"><b>${ts.length}</b><span>Tareas relacionadas</span></div></div>
+      <div class="panel"><h2>Lo que se ha hablado</h2>${r.total?Object.entries(porR).map(([k,fs])=>`<h3 style="font-size:13.5px;margin:14px 0 6px;color:var(--vo)">${esc(fs[0].c)} · Reunión del ${fmt(fs[0].r)}</h3>`+fs.map(f=>`<div class="frag"><div class="top"><span class="pill c">${esc(f.s)}</span></div>${f.ti?`<div class="ti">${resaltar(f.ti,q)}</div>`:''}<div class="tx">${resaltar(f.tx,q)}</div></div>`).join('')).join(''):'<p class="muted">No se encontró en las actas.</p>'}
+        ${r.total>r.fragmentos.length?`<p class="muted">Se muestran las ${r.fragmentos.length} más recientes de ${r.total}.</p>`:''}</div>
+      <div class="panel"><h2>Tareas relacionadas</h2>${ts.length?`<div class="list">${ts.map(t=>tarjeta(t,true)).join('')}</div>`:'<p class="muted">No hay tareas que mencionen este tema.</p>'}</div>`};
+  activarCombo('tq',temasSug.map(x=>x.tema),()=>{clearTimeout(t0);t0=setTimeout(()=>{if(document.activeElement!==$('#tq')||!$('#tq').nextElementSibling.hidden)return;buscar()},700)});
+  $('#tq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();setTimeout(buscar,0)}});
+  $('#tq').addEventListener('change',buscar);
+  $('#tbus').onclick=buscar;
+  document.querySelectorAll('[data-tema]').forEach(b=>b.onclick=()=>{$('#tq').value=b.dataset.tema;buscar()});
+  if(temaQ)buscar();
+}
+let fF='';
+async function vistaFijas(){
+  const el=$('#view');
+  if(!fijasCache){el.innerHTML='<div class="empty">Cargando…</div>';const r=await api('/api/fijas');if(r.error){el.innerHTML=`<div class="empty">${esc(r.error)}</div>`;return}fijasCache=r.fijas}
+  if(vista!=='fijas')return;
+  const arr=fijasCache, comites=[...new Set(arr.map(t=>t.c))].sort();
+  el.innerHTML=`<p class="muted" style="margin-top:0">Instrucciones que se dieron en los comités para aplicar de forma permanente a partir de la fecha indicada. Son para conocimiento de todos.</p>
+    <div class="toolbar">${combo('ff','Reunión o comité: escribe para buscar…',fF)}</div>
+    <div class="muted" id="fcnt" style="margin-bottom:8px"></div><div class="list" id="flst"></div>`;
+  const draw=()=>{fF=$('#ff').value;const r=ordenar(arr.filter(t=>coincide(fF,t.c)));
+    $('#fcnt').textContent=r.length+(r.length===1?' instrucción fija':' instrucciones fijas');
+    $('#flst').innerHTML=r.length?r.map(t=>tarjeta(t,true)).join(''):'<div class="empty">No hay instrucciones fijas'+(fF?' con este filtro':' por ahora')+'.</div>'};
+  activarCombo('ff',comites,draw);draw();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fijar]');if(b){e.preventDefault();abrirFijar(b.dataset.fijar)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-desfijar]');if(b){e.preventDefault();abrirDesfijar(b.dataset.desfijar)}});
+function abrirDesfijar(k){
+  const t=buscarTarea(k); if(!t||t.e!=='Fija')return;
+  modal(`<h2>Desfijar la instrucción</h2>
+    <p class="muted" style="font-size:12.5px;margin-top:-4px">${esc(t.c)} · #${esc(t.i)} · ${esc(t.p||'')}<br>${esc(t.t.length>180?t.t.slice(0,180)+'…':t.t)}</p>
+    <p style="font-size:13px">Vuelve a ser una <b>tarea pendiente</b> (sale de «Instrucciones fijas»). En el acta su estado queda «Pendiente» y en Seguimiento queda quién la desfijó. Su fecha («${esc(fmt(t.pl))}») queda como plazo.</p>
+    <p class="muted" style="font-size:11.5px;margin:8px 0 12px">Si el acta está abierta en Excel, ciérrala antes.</p>
+    <div id="derr"></div>
+    <div style="text-align:right"><button class="btn sec" id="mno">Cancelar</button> <button class="btn" id="dok">Desfijar</button></div>`);
+  $('#mno').onclick=cerrarModal;
+  $('#dok').onclick=async()=>{$('#dok').disabled=true;$('#dok').textContent='Guardando…';
+    const r=await api('/api/admin/cerrar',{clave:k,estado:'Pendiente'});
+    if(r.error){$('#dok').disabled=false;$('#dok').textContent='Desfijar';$('#derr').innerHTML=`<div class="msg e">${esc(r.error)}</div>`;return}
+    await recargarTodo(); cerrarModal(); render()};
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cierre]');if(b){e.preventDefault();abrirCierre(b.dataset.cierre)}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-nota]');if(b){e.preventDefault();abrirNota(b.dataset.nota)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal'))cerrarModal()});
-function ordenar(a){return a.slice().sort((x,y)=>{
-  const k=t=>t.e==='Cerrado'?2:vencida(t)?0:1; if(k(x)!==k(y))return k(x)-k(y);
-  const px=isISO(x.pl)?x.pl:'9999', py=isISO(y.pl)?y.pl:'9999'; return px<py?-1:px>py?1:0;})}
+// Siempre en el orden de las actas: cada comité completo por número de ítem (1, 2, 3…), esté pendiente, vencida o
+// cerrada. Los comités van de la reunión más antigua a la más reciente.
+function ordenar(a){
+  const ini={}; a.forEach(t=>{const r=isISO(t.r)?t.r:'9999'; if(!(t.c in ini)||r<ini[t.c])ini[t.c]=r});
+  return a.slice().sort((x,y)=>{
+    const rx=ini[x.c], ry=ini[y.c]; if(rx!==ry)return rx<ry?-1:1;
+    const ax=String(x.c), ay=String(y.c); if(ax!==ay)return ax<ay?-1:1;
+    return (parseInt(x.i)||0)-(parseInt(y.i)||0);})}
 function kpis(arr){
   const n={Todas:arr.length,Pendiente:arr.filter(t=>t.e!=='Cerrado').length,Vencido:arr.filter(vencida).length,Cerrado:arr.filter(t=>t.e==='Cerrado').length};
   const lab={Pendiente:'Pendientes',Vencido:'Vencidas',Cerrado:'Cerradas',Todas:'Todas'};
@@ -229,7 +376,7 @@ function filtrar(arr){return arr.filter(t=>filtroEstado==='Todas'||(filtroEstado
 function bindKpis(){document.querySelectorAll('.kpi').forEach(k=>k.onclick=()=>{filtroEstado=k.dataset.f;render()})}
 
 // ---------- vistas ----------
-const fM={fc:'',sc:false}, fT={fc:'',fp:''};
+const fM={fc:'',sc:false}, fT={fc:'',fp:'',est:new Set(['Pendiente'])};
 // Las tarjetas de totales se recalculan con los filtros de reunión (y persona); el estado se elige en las tarjetas.
 function pintarKpis(base,redibujar){$('#kp').innerHTML=kpis(base);document.querySelectorAll('#kp .kpi').forEach(k=>k.onclick=()=>{filtroEstado=k.dataset.f;redibujar()})}
 // Campo de filtro en el que se puede escribir: muestra las opciones que coinciden y filtra mientras se escribe.
@@ -244,7 +391,7 @@ function activarCombo(id,opts,cambio){const i=$('#'+id),ul=i.nextElementSibling;
   i.addEventListener('blur',()=>setTimeout(()=>ul.hidden=true,120));
   i.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(ul.hidden)show(false);e.preventDefault();sel=Math.max(0,Math.min(m.length-1,sel+(e.key==='ArrowDown'?1:-1)));marcar()}
     else if(e.key==='Enter'){if(!ul.hidden&&sel>=0&&m[sel]){e.preventDefault();elegir(m[sel])}else ul.hidden=true}
-    else if(e.key==='Escape')ul.hidden=true});
+    else if(e.key==='Escape'&&!ul.hidden){ul.hidden=true;e.stopPropagation()}});
   ul.addEventListener('mousedown',e=>{const li=e.target.closest('li:not(.nd)');if(!li)return;e.preventDefault();elegir(li.textContent)});
 }
 const SIN_PERSONA='Sin persona asignada';
@@ -267,25 +414,42 @@ function vistaMias(){
   activarCombo('fc',comites,draw);$('#sc').onchange=draw;draw();
   if($('#xl'))$('#xl').onclick=()=>descargar('/descargar/mis-compromisos.xlsx',{estado:filtroEstado,comite:fM.fc});
 }
+// Filtro de estados de «Todas las tareas»: se pueden marcar uno o varios.
+const ESTADOS=['Pendiente','Vencido','Cerrado','Fija'], LAB_EST={Pendiente:'Pendientes',Vencido:'Vencidas',Cerrado:'Cerradas',Fija:'Fijas'};
+const esPend=t=>t.e!=='Cerrado'&&t.e!=='Fija';
+const deEstado=(t,k)=>k==='Pendiente'?esPend(t):k==='Vencido'?vencida(t):t.e===k;
+const enEstados=t=>[...fT.est].some(k=>deEstado(t,k));
+function kpisEstados(base,redibujar){
+  const todas=fT.est.size===ESTADOS.length;
+  $('#kp').innerHTML=`<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    <div class="kpi ${todas?'on':''}" data-e="Todas"><b>${base.length}</b><span>Todas</span></div>
+    ${ESTADOS.map(k=>`<div class="kpi ${k==='Vencido'?'venc':''} ${fT.est.has(k)&&!todas?'on':''}" data-e="${k}" role="checkbox" aria-checked="${fT.est.has(k)}"><b>${base.filter(t=>deEstado(t,k)).length}</b><span>${fT.est.has(k)&&!todas?'✓ ':''}${LAB_EST[k]}</span></div>`).join('')}</div>`;
+  $('#kp').querySelectorAll('.kpi').forEach(c=>c.onclick=()=>{const k=c.dataset.e;
+    if(k==='Todas')fT.est=new Set(ESTADOS);
+    else if(todas)fT.est=new Set([k]);
+    else if(fT.est.has(k)){if(fT.est.size>1)fT.est.delete(k)}else fT.est.add(k);
+    redibujar()});
+}
 function vistaTodas(){
   const el=$('#view');
   if(!datos?.tareas){el.innerHTML='<div class="empty">Aún no hay datos cargados.</div>';return}
-  const arr=datos.tareas, map=personaDeAlias();
+  const arr=[...datos.tareas,...(datos.fijas||fijasCache||[])], map=personaDeAlias();
   const comites=[...new Set(arr.map(t=>t.c))].sort();
   const pers=[...new Set(arr.flatMap(t=>personasDeTarea(t,map).map(p=>p.nombre)))].sort();
-  el.innerHTML=`<div id="kp"></div>
-    <div class="toolbar">${combo('fc','Reunión o comité: escribe para buscar…',fT.fc)}${combo('fp','Persona: escribe para buscar…',fT.fp)}<button class="btn sec" id="xl">⬇ Descargar en Excel</button></div>
+  el.innerHTML=`<div id="kp"></div><p class="muted" style="margin:-8px 0 12px;font-size:12px">Haz clic en uno o varios estados para verlos juntos (por ejemplo Pendientes y Fijas). «Todas» los marca todos.</p>
+    <div class="toolbar">${combo('fc','Reunión o comité: escribe para buscar…',fT.fc)}${combo('fp','Persona: escribe para buscar…',fT.fp)}${!verComo?`<button class="btn" id="nva" title="Agregar un compromiso nuevo al acta de un comité">${ICON_MAS} Nueva tarea</button>`:''}<button class="btn sec" id="xl">⬇ Descargar en Excel</button></div>
     <div class="muted" id="cnt" style="margin-bottom:8px"></div><div class="list" id="lst"></div>`;
   const esSinPersona=()=>{const q=norm(fT.fp.trim());return q.length>=3&&norm(SIN_PERSONA).includes(q)&&!pers.some(n=>coincide(q,n))};
   const draw=()=>{fT.fc=$('#fc').value;fT.fp=$('#fp').value;const sinP=esSinPersona();
     const base=arr.filter(t=>{const ps=personasDeTarea(t,map).map(p=>p.nombre);
       return coincide(fT.fc,t.c)&&(!fT.fp.trim()||(sinP?ps.length===0:ps.some(n=>coincide(fT.fp,n))))});
-    pintarKpis(base,draw);
-    const r=ordenar(filtrar(base));
-    $('#cnt').textContent=r.length+' tareas';
+    kpisEstados(base,draw);
+    const r=ordenar(base.filter(enEstados));
+    $('#cnt').textContent=r.length+(r.length===1?' tarea':' tareas');
     $('#lst').innerHTML=r.length?r.map(t=>tarjeta(t,true)).join(''):'<div class="empty">No hay tareas con este filtro.</div>'};
   activarCombo('fc',comites,draw);activarCombo('fp',[SIN_PERSONA,...pers],draw);draw();
-  $('#xl').onclick=()=>descargar('/descargar/compromisos.xlsx',{estado:filtroEstado,comite:fT.fc.trim(),persona:esSinPersona()?'__none':fT.fp.trim()});
+  $('#xl').onclick=()=>descargar('/descargar/compromisos.xlsx',{estado:fT.est.size===ESTADOS.length?'Todas':[...fT.est].join(','),comite:fT.fc.trim(),persona:esSinPersona()?'__none':fT.fp.trim()});
+  if($('#nva'))$('#nva').onclick=()=>abrirNueva(comites.find(c=>norm(c)===norm(fT.fc.trim()))||'');
 }
 function conteoAlias(){const c={};(datos?.tareas||[]).forEach(t=>nombres(t.p).forEach(a=>{c[a]=(c[a]||0)+1}));return c}
 let filtroPers='', verTodos=false;
@@ -312,7 +476,7 @@ function vistaPersonas(msg){
    <p class="help" style="margin-top:-4px">Las personas y correos se toman solos del archivo «${esc(personas?.listado||'Correos Administrativos.xlsx')}» de la carpeta Comités y reuniones en cada revisión (11:00 a. m. y 4:00 p. m.)${personas?.listado_leido?` · leído por última vez: ${esc(personas.listado_leido)}`:''}.</p>
    <div id="addbox"></div>
    <div style="overflow-x:auto"><table><thead><tr><th>Persona</th><th>Nombres en las actas</th><th>Tareas</th><th style="width:250px">Correo</th><th>Cuenta</th><th></th></tr></thead><tbody>
-   ${vis.map(i=>{const p=P[i];return `<tr><td><b>${esc(p.nombre)}</b>${admins.includes(p.email)?' <span class="muted" style="font-size:11px">· Administradora</span>':''}${p.cargo||p.area?`<br><span class="muted" style="font-size:11px">${esc([p.cargo,p.area].filter(Boolean).join(' · '))}</span>`:''}${(personas?.jefes?.[p.k]||[]).length?`<br><span class="muted" style="font-size:11px">Responsable del proceso: ${esc(personas.jefes[p.k].join(', '))}</span>`:''}</td>
+   ${vis.map(i=>{const p=P[i];return `<tr><td><b>${esc(p.nombre)}</b>${admins.includes(p.email)?' <span class="muted" style="font-size:11px">· Administrador(a)</span>':''}${p.cargo||p.area?`<br><span class="muted" style="font-size:11px">${esc([p.cargo,p.area].filter(Boolean).join(' · '))}</span>`:''}${(personas?.jefes?.[p.k]||[]).length?`<br><span class="muted" style="font-size:11px">Responsable del proceso: ${esc(personas.jefes[p.k].join(', '))}</span>`:''}</td>
      <td>${p.alias.map((a,j)=>`<span class="chip">${esc(a)}<button title="Quitar" data-rm="${i}:${j}">×</button></span>`).join('')}<button class="chip" style="border:0;cursor:pointer" title="Agregar otro nombre con que aparece en las actas" data-al="${i}">+</button></td>
      <td>${nT[p.k]||0}</td>
      <td><input type="email" value="${esc(p.email)}" data-em="${i}" placeholder="correo@sao6.com.co" style="width:100%"></td>
@@ -379,12 +543,51 @@ function vistaDatos(msg){
     const r=await api('/api/admin/actualizar',{});
     if(r.error){vistaDatos(`<div class="msg e">${esc(r.error)}</div>`);return}
     await cargarAdmin();const ss=await api('/api/sesion');if(!ss.error){me=ss;$('#upd').textContent='Última actualización: '+ss.actualizado}vistaDatos(`<div class="msg i">Listo: ${r.total} compromisos.</div>`)};
-  panelCorreo();
+  panelCorreo().then(()=>{panelAdmins();panelRegistro()});
+}
+async function panelAdmins(msg){
+  const el=document.createElement('div'); el.className='panel'; el.id='padm'; const old=$('#padm'); old?old.replaceWith(el):($('#pcor')?$('#pcor').after(el):$('#view').append(el));
+  const r=await api('/api/admin/administradores'); if(r.error){el.innerHTML=`<h2>Administradores</h2><div class="msg e">${esc(r.error)}</div>`;return}
+  const soyP=me?.email===r.principal;
+  el.innerHTML=`<h2>Administradores</h2>${msg||''}
+   <p class="help">Los administradores ven y gestionan todo el portal (por ejemplo, para reemplazarte cuando no estés). Todo lo que hagan queda en el registro de cambios con su nombre. La sesión dura 30 días en el mismo equipo, así que el código se pide solo al entrar por primera vez o cuando vence.</p>
+   <label class="tg" style="margin-bottom:10px;${soyP?'':'pointer-events:none;opacity:.7'}"><input type="checkbox" id="apr" ${r.aprobar?'checked':''} ${soyP?'':'disabled'}> El código de ingreso de los demás administradores me llega a mí (<b>${esc(r.nombre_principal)}</b>) para autorizarlo</label>
+   <p class="help" style="margin-top:-4px">${r.aprobar?'Ahora: cuando otro administrador pide entrar, el código te llega a ti y tú decides si se lo compartes.':'Ahora: cada administrador recibe su propio código en su correo (útil cuando no vas a estar para autorizar).'}</p>
+   <table><thead><tr><th>Nombre</th><th>Correo</th><th></th></tr></thead><tbody>
+   ${r.administradores.map(a=>`<tr><td><b>${esc(a.nombre)}</b>${a.principal?' <span class="muted" style="font-size:11px">· Principal</span>':''}</td><td>${esc(a.email)}</td>
+     <td style="text-align:right">${soyP&&!a.principal?`<button class="btn sec" data-qadm="${esc(a.email)}" style="padding:4px 10px">Quitar</button>`:''}</td></tr>`).join('')}
+   </tbody></table>
+   ${soyP?`<div class="toolbar" style="margin-top:12px">${combo('nadm','Correo de la persona que será administrador(a)…','')}<button class="btn" id="aadm">Agregar administrador(a)</button></div>`:''}`;
+  if(!soyP)return;
+  const correos=[...new Set((personas?.personas||[]).filter(p=>p.email&&!r.administradores.some(a=>a.email===p.email)).map(p=>`${p.email}`))].sort();
+  activarCombo('nadm',correos,()=>{});
+  $('#apr').onchange=async()=>{const x=await api('/api/admin/administradores',{aprobar:$('#apr').checked});
+    panelAdmins(x.error?`<div class="msg e">${esc(x.error)}</div>`:''); panelRegistro()};
+  const enviar=async(email,quitar)=>{const x=await api('/api/admin/administradores',{email,quitar});
+    if(x.error){panelAdmins(`<div class="msg e">${esc(x.error)}</div>`);return}
+    admins=x.administradores.map(a=>a.email); panelAdmins(`<div class="msg i">${quitar?'Se quitó':'Se agregó'} a ${esc(email)}.</div>`); panelRegistro()};
+  $('#aadm').onclick=()=>{const e=$('#nadm').value.trim().toLowerCase(); if(e)enviar(e,false)};
+  el.querySelectorAll('[data-qadm]').forEach(b=>b.onclick=()=>{
+    modal(`<h2>Quitar administrador(a)</h2><p>¿Quitar a <b>${esc(b.dataset.qadm)}</b> como administrador(a)? Seguirá viendo sus propias tareas.</p><div style="text-align:right"><button class="btn sec" id="mno">Cancelar</button> <button class="btn" id="qok">Quitar</button></div>`);
+    $('#mno').onclick=cerrarModal; $('#qok').onclick=()=>{cerrarModal();enviar(b.dataset.qadm,true)}});
+}
+let regQ='';
+async function panelRegistro(){
+  const el=document.createElement('div'); el.className='panel'; el.id='preg'; const old=$('#preg'); old?old.replaceWith(el):$('#view').append(el);
+  const r=await api('/api/admin/registro'); if(r.error){el.innerHTML=`<h2>Registro de cambios</h2><div class="msg e">${esc(r.error)}</div>`;return}
+  el.innerHTML=`<h2>Registro de cambios</h2>
+   <p class="help">Todo lo que los administradores hacen desde el portal (ingresos, tareas cerradas, agregadas o fijadas, cambios en personas y correos…), con el nombre de quien lo hizo. En el acta, además, el Seguimiento de la tarea dice quién la cerró, la agregó o la fijó.</p>
+   <div class="toolbar"><input type="search" id="rq" placeholder="Filtrar por persona, acción o tarea…" value="${esc(regQ)}"></div>
+   <div style="overflow-x:auto;max-height:420px;overflow-y:auto"><table><thead><tr><th>Fecha</th><th>Quién</th><th>Acción</th><th>Tarea</th><th>Detalle</th></tr></thead><tbody id="rtb"></tbody></table></div>`;
+  const draw=()=>{regQ=$('#rq').value;const q=norm(regQ);
+    const f=r.registro.filter(x=>!q||norm(Object.values(x).join(' ')).includes(q));
+    $('#rtb').innerHTML=f.length?f.map(x=>`<tr><td style="white-space:nowrap">${esc(x.fecha)}</td><td><b>${esc(x.por)}</b></td><td>${esc(x.accion)}</td><td>${esc(x.tarea.replace('|',' · #'))}</td><td class="muted">${esc(x.detalle)}</td></tr>`).join(''):'<tr><td colspan="5" class="muted">Sin registros.</td></tr>'};
+  $('#rq').oninput=draw; draw();
 }
 
 const DS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
 async function panelCorreo(msg){
-  const el=document.createElement('div'); el.className='panel'; el.id='pcor'; $('#pcor')?.remove(); $('#view').append(el);
+  const el=document.createElement('div'); el.className='panel'; el.id='pcor'; const old=$('#pcor'); old?old.replaceWith(el):$('#view').append(el);
   el.innerHTML='<h2>Correos automáticos</h2><p class="muted">Cargando…</p>';
   const c=await api('/api/admin/correo'); if(c.error){el.innerHTML=`<h2>Correos automáticos</h2><div class="msg e">${esc(c.error)}</div>`;return}
   const k=c.correo;
@@ -538,13 +741,13 @@ function pintarModo(){
   if(verComo){b.hidden=false;b.innerHTML=`<div class="msg i" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px">👁 <span>Estás viendo el portal como <b>${esc(verComo.nombre)}</b> (${esc(verComo.email)}). Solo lectura.</span><span style="margin-left:auto"><button class="btn sec" id="vco">Ver como otra persona</button> <button class="btn" id="vcx">Volver a mi vista</button></span></div>`;
     $('#vcx').onclick=salirVerComo; $('#vco').onclick=()=>{const g=guardado;salirVerComo();setTimeout(elegirVerComo,0)};}
   else{b.hidden=true;b.innerHTML=''}
-  $('#tabs').hidden=!(isAdmin||esJefe);
-  document.querySelectorAll('#tabs button').forEach(t=>{t.hidden=!isAdmin&&!['mias','ind'].includes(t.dataset.v)||(!isAdmin&&!esJefe&&t.dataset.v==='ind');
+  $('#tabs').hidden=false;
+  document.querySelectorAll('#tabs button').forEach(t=>{t.hidden=!isAdmin&&!['mias','ind','fijas'].includes(t.dataset.v)||(!isAdmin&&!esJefe&&t.dataset.v==='ind');
     if(t.dataset.v==='ind')t.textContent=!isAdmin&&esJefe?`Mi equipo (${verComo?verComo.equipo:me.equipo})`:'Indicadores'});
 }
 function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===vista));
-  ({mias:vistaMias,todas:vistaTodas,ind:vistaInd,personas:vistaPersonas,datos:vistaDatos})[vista]();
+  ({mias:vistaMias,fijas:vistaFijas,todas:vistaTodas,ind:vistaInd,temas:vistaTemas,personas:vistaPersonas,datos:vistaDatos})[vista]();
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{vista=b.dataset.v;filtroEstado=vista==='todas'||vista==='mias'?filtroEstado:filtroEstado;render()});
 
@@ -559,7 +762,7 @@ async function api(url,body){
 }
 async function cargarPersonas(){const r=await api('/api/admin/personas');if(!r.error){personas=r;admins=r.admins||[]}}
 async function cargarEquipo(){const r=await api('/api/equipo');if(!r.error){datos={tareas:r.tareas,generado:r.generado};personas={personas:r.personas}}}
-async function cargarAdmin(){const [d,_,nt]=await Promise.all([api('/api/admin/datos'),cargarPersonas(),api('/api/admin/notas')]);if(!d.error)datos=d;if(!nt.error)notasTodos=nt}
+async function cargarAdmin(){const [d,_,nt]=await Promise.all([api('/api/admin/datos'),cargarPersonas(),api('/api/admin/notas')]);if(!d.error){datos=d;if(d.fijas)fijasCache=d.fijas}if(!nt.error)notasTodos=nt}
 function vistaLogin(modo,msg,ok,email){
   $('#tabs').hidden=true;$('#who').innerHTML='';$('#upd').textContent='';
   const paso2=modo==='codigo';
@@ -575,7 +778,7 @@ function vistaLogin(modo,msg,ok,email){
   const pedir=async em=>{$('#lf button').disabled=true;$('#lf button').textContent='Enviando…';
     const r=await api('/api/solicitar-codigo',{email:em});
     if(r.error){vistaLogin(paso2?'codigo':'',r.error,null,em);return}
-    vistaLogin('codigo',null,`Te enviamos un código a <b>${esc(em)}</b>. Vence en ${r.minutos} minutos. Si no lo ves, revisa la carpeta de correo no deseado.`,em)};
+    vistaLogin('codigo',null,r.aprobacion?`Por seguridad, el código de ingreso de administrador(a) se envió a <b>${esc(r.aprobacion)}</b>. Pídeselo para entrar. Vence en ${r.minutos} minutos.`:`Te enviamos un código a <b>${esc(em)}</b>. Vence en ${r.minutos} minutos. Si no lo ves, revisa la carpeta de correo no deseado.`,em)};
   if(paso2){$('#re').onclick=e=>{e.preventDefault();pedir(email)};$('#ot').onclick=e=>{e.preventDefault();vistaLogin()}}
   else $('#ya').onclick=e=>{e.preventDefault();const em=$('#le').value.trim();if(!em||!$('#le').checkValidity()){$('#le').reportValidity();return}vistaLogin('codigo',null,null,em)};
   $('#lf').onsubmit=async e=>{e.preventDefault();const em=$('#le').value.trim();
@@ -601,12 +804,12 @@ async function arrancar(){
   me=s; isAdmin=!!s.admin;
   $('#upd').textContent=s.actualizado?'Última actualización: '+s.actualizado:'';
   if(isAdmin&&s.error_actualizacion)setTimeout(()=>alertMsg(s.error_actualizacion),50);
-  $('#who').innerHTML=`<span>${esc(s.nombre||s.email)}${isAdmin?' · Administradora':''}</span><br>${isAdmin?'<a href="#" id="vcl">Ver como…</a> · ':''}<a href="#" id="out">Salir</a>`;
+  $('#who').innerHTML=`<span>${esc(s.nombre||s.email)}${isAdmin?(s.principal?' · Administradora principal':' · Administrador(a)'):''}</span><br>${isAdmin?'<a href="#" id="vcl">Ver como…</a> · ':''}<a href="#" id="out">Salir</a>`;
   if(isAdmin)$('#vcl').onclick=e=>{e.preventDefault();elegirVerComo()};
-  $('#out').onclick=async e=>{e.preventDefault();await api('/api/salir',{});me=null;mias=null;datos=null;personas=null;esJefe=false;isAdmin=false;vista='mias';vistaLogin()};
+  $('#out').onclick=async e=>{e.preventDefault();await api('/api/salir',{});me=null;mias=null;datos=null;personas=null;fijasCache=null;esJefe=false;isAdmin=false;vista='mias';vistaLogin()};
   esJefe=!isAdmin&&(s.equipo||0)>0;
-  $('#tabs').hidden=!(isAdmin||esJefe);
-  document.querySelectorAll('#tabs button').forEach(b=>{b.hidden=esJefe&&!['mias','ind'].includes(b.dataset.v);
+  $('#tabs').hidden=false;
+  document.querySelectorAll('#tabs button').forEach(b=>{b.hidden=!isAdmin&&!['mias','fijas'].concat(esJefe?['ind']:[]).includes(b.dataset.v);
     if(b.dataset.v==='ind')b.textContent=esJefe?`Mi equipo (${s.equipo})`:'Indicadores'});
   const [m,nn]=await Promise.all([api('/api/mis-tareas'),api('/api/notas')]); mias=m.error?{}:m; misNotas=nn.error?{}:nn;
   if(isAdmin)await cargarAdmin();
