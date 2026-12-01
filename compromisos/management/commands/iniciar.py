@@ -66,7 +66,10 @@ class Command(BaseCommand):
         print(f" Abrir en este equipo:     http://localhost:{puerto}")
         print(f" Desde otros equipos:      http://{N.nombre_equipo()}:{puerto}")
         print(f" Panel de datos (Django):  http://localhost:{puerto}/admin")
+        print(f" Sistema:                  {'Windows' if CFG.get('sistema') == 'windows' else 'Linux'}")
         print(f" Actas:                    {CFG['carpeta_actas']}")
+        if not os.path.isdir(CFG["carpeta_actas"]):
+            print("  ¡OJO! Esa carpeta no está disponible en este equipo: revisa que la unidad esté conectada.")
         print(f" Revisa las actas y el listado a las {' y '.join(CFG.get('horas_revision', []))}.")
         if CFG.get("modo_prueba"):
             print(f" MODO PRUEBA: los correos automáticos llegan solo a {CFG.get('correo_prueba')}.")

@@ -11,13 +11,22 @@ import json
 import os
 import secrets
 
+# Sistema operativo donde corre el portal: en Windows (el computador de Gerencia) y en Linux (el servidor)
+# la carpeta de las actas tiene la misma información pero otra ruta.
+SISTEMA = "windows" if os.name == "nt" else "linux"
+RUTAS_ACTAS = {
+    "windows": r"Z:\GERENCIA\PRIVADA\Comites_reuniones",
+    "linux": "/mnt/gerencia",
+}
+
 BASE = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))   # ...\_Portal de compromisos\prueba1
 PADRE = os.path.dirname(BASE)                                         # ...\_Portal de compromisos
 CONFIG_PATH = os.path.join(BASE, "config.json")
 
 DEFAULT_CONFIG = {
     "puerto": 8051,
-    "carpeta_actas": os.path.dirname(PADRE),        # Z:\GERENCIA\PRIVADA\Comités y reuniones
+    "carpeta_actas_windows": RUTAS_ACTAS["windows"],
+    "carpeta_actas_linux": RUTAS_ACTAS["linux"],
     "archivo_correos": "Correos Administrativos.xlsx",
     "script_consolidado": "Actualizar consolidado de compromisos.py",
     "administradores": ["melisa.rojas@sao6.com.co"],
@@ -82,10 +91,21 @@ def cargar_config():
         guardado["clave_secreta"] = cfg["clave_secreta"]
         guardar_json(CONFIG_PATH, guardado)
     cfg["administradores"] = [e.strip().lower() for e in cfg["administradores"]]
-    # Si la carpeta guardada no existe en este equipo (p. ej. "Z:\..." en un servidor Linux), usar la que contiene al portal
-    if not os.path.isdir(str(cfg.get("carpeta_actas", ""))):
-        cfg["carpeta_actas"] = os.path.dirname(PADRE)
+    cfg["sistema"] = SISTEMA
+    cfg["carpeta_actas"] = elegir_carpeta_actas(cfg)
     return cfg
+
+
+def elegir_carpeta_actas(cfg):
+    r"""Carpeta de las actas según el sistema: en Windows Z:\GERENCIA\PRIVADA\Comites_reuniones y en Linux
+    /mnt/gerencia (se pueden cambiar en config.json con carpeta_actas_windows / carpeta_actas_linux).
+    Si esa carpeta no está disponible, se intenta con la de config.json («carpeta_actas») y por último con la
+    carpeta que contiene al portal."""
+    propia = cfg.get(f"carpeta_actas_{SISTEMA}") or RUTAS_ACTAS[SISTEMA]
+    for carpeta in (propia, cfg.get("carpeta_actas"), os.path.dirname(PADRE)):
+        if carpeta and os.path.isdir(str(carpeta)):
+            return str(carpeta)
+    return propia
 
 
 CFG = cargar_config()
