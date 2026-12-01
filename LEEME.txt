@@ -52,3 +52,14 @@ ARCHIVOS
   config.json               Configuración y clave del correo. No compartir.
   portal.sqlite3            Base de datos (se crea sola). No compartir.
   portal.log                Registro de lo que hace el portal.
+
+WINDOWS Y LINUX
+El portal detecta solo en qué sistema está y usa la carpeta de actas que corresponde
+(tienen la misma información):
+  - Windows:  Z:\GERENCIA\PRIVADA\Comites_reuniones
+  - Linux:    /mnt/gerencia
+Si alguna ruta cambia, se ajusta en config.json con "carpeta_actas_windows" o
+"carpeta_actas_linux". Al encender, la ventana o el registro (portal.log) muestran
+el sistema y la carpeta que se está usando.
+En Windows se enciende con "Activar inicio automático.bat"; en Linux con
+./iniciar_linux.sh (o como servicio de systemd que ejecute ese archivo).
