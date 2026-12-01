@@ -1,5 +1,4 @@
 config.json
-*.sqlite3
 *.log
 portal_nuevo.html
 __pycache__/
