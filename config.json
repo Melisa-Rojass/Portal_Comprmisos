@@ -1,0 +1,40 @@
+{
+ "puerto": 8050,
+ "carpeta_actas": "Z:\\GERENCIA\\PRIVADA\\Comités y reuniones",
+ "archivo_consolidado": "Consolidado de compromisos.xlsx",
+ "script_consolidado": "Actualizar consolidado de compromisos.py",
+ "administradores": [
+  "melisa.rojas@sao6.com.co"
+ ],
+ "dias_validez_codigo": 7,
+ "horas_sesion": 720,
+ "clave_secreta": "c4bf11c809d781106ec4fdae4046bbdb7723b1b545f3fac45037de38911c93b4",
+ "correo": {
+  "servidor": "mail.sao6.com.co",
+  "puerto": 587,
+  "seguridad": "starttls",
+  "usuario": "melisa.rojas@sao6.com.co",
+  "clave": "melisa1037777241*",
+  "remitente": "melisa.rojas@sao6.com.co",
+  "nombre_remitente": "Compromisos SAO6"
+ },
+ "modo_prueba": false,
+ "correo_prueba": "melisa.rojas@sao6.com.co",
+ "url_portal": "http://S6-GER-P03:8050",
+ "notificar_nuevas": true,
+ "recordatorio_diario": true,
+ "hora_recordatorio": "07:30",
+ "dias_recordatorio": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "minutos_codigo": 10,
+ "horas_revision": [
+  "11:00",
+  "16:00"
+ ],
+ "resumen_jefes": true
+}

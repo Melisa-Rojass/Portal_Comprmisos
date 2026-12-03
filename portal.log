@@ -1,0 +1,445 @@
+ [24/11/2026 10:37] Listado de correos leído: 0 nuevas, 57 actualizadas.
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8051
+ Desde otros equipos:      http://S6-GER-P03:8051
+ Panel de datos (Django):  http://localhost:8051/admin
+ Actas:                    Z:\GERENCIA\PRIVADA\Comités y reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ MODO PRUEBA: los correos automáticos llegan solo a melisa.rojas@sao6.com.co.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+November 24, 2026 - 10:37:45
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8051/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Actas:                    Z:\GERENCIA\PRIVADA\Comités y reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+November 24, 2026 - 11:20:30
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Actas:                    Z:\GERENCIA\PRIVADA\Comités y reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+November 24, 2026 - 11:25:55
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Actas:                    Z:\GERENCIA\PRIVADA\Comités y reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+November 24, 2026 - 11:44:41
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Bad Request: /api/entrar
+"POST /api/entrar HTTP/1.1" 400 67
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Not Found: /api/solicitar-codigo
+"POST /api/solicitar-codigo HTTP/1.1" 404 76
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+You're accessing the development server over HTTPS, but it only supports HTTP.
+You're accessing the development server over HTTPS, but it only supports HTTP.
+You're accessing the development server over HTTPS, but it only supports HTTP.
+You're accessing the development server over HTTPS, but it only supports HTTP.
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Actas:                    Z:\GERENCIA\PRIVADA\Comités y reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+November 26, 2026 - 10:13:59
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+You're accessing the development server over HTTPS, but it only supports HTTP.
+You're accessing the development server over HTTPS, but it only supports HTTP.
+You're accessing the development server over HTTPS, but it only supports HTTP.
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+You're accessing the development server over HTTPS, but it only supports HTTP.
+You're accessing the development server over HTTPS, but it only supports HTTP.
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Actas:                    Z:\GERENCIA\PRIVADA\Comités y reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+November 27, 2026 - 10:03:48
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Not Found: /api/solicitar-codigo
+"POST /api/solicitar-codigo HTTP/1.1" 404 76
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Not Found: /api/solicitar-codigo
+"POST /api/solicitar-codigo HTTP/1.1" 404 76
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Actas:                    Z:\GERENCIA\PRIVADA\Comités y reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+November 27, 2026 - 11:21:52
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Actas:                    Z:\GERENCIA\PRIVADA\Comités y reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+November 27, 2026 - 12:03:39
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Actas:                    Z:\GERENCIA\PRIVADA\Comités y reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+November 27, 2026 - 12:07:05
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Actas:                    Z:\GERENCIA\PRIVADA\Comités y reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+November 27, 2026 - 12:10:02
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Actas:                    Z:\GERENCIA\PRIVADA\Comités y reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+November 27, 2026 - 12:12:41
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Actas:                    Z:\GERENCIA\PRIVADA\Comités y reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+November 27, 2026 - 12:18:10
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Actas:                    Z:\GERENCIA\PRIVADA\Comités y reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+November 27, 2026 - 12:25:08
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Unauthorized: /api/admin/agregar
+"POST /api/admin/agregar HTTP/1.1" 401 34
+You're accessing the development server over HTTPS, but it only supports HTTP.
+You're accessing the development server over HTTPS, but it only supports HTTP.
+You're accessing the development server over HTTPS, but it only supports HTTP.
+You're accessing the development server over HTTPS, but it only supports HTTP.
+You're accessing the development server over HTTPS, but it only supports HTTP.
+You're accessing the development server over HTTPS, but it only supports HTTP.
+You're accessing the development server over HTTPS, but it only supports HTTP.
+You're accessing the development server over HTTPS, but it only supports HTTP.
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Not Found: /api/fijas
+"GET /api/fijas HTTP/1.1" 404 179
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Actas:                    Z:\GERENCIA\PRIVADA\Comités y reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+November 27, 2026 - 12:33:26
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+Unauthorized: /api/fijas
+"GET /api/fijas HTTP/1.1" 401 34
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Actas:                    Z:\GERENCIA\PRIVADA\Comités y reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+November 27, 2026 - 13:04:33
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+Unauthorized: /api/admin/registro
+"GET /api/admin/registro HTTP/1.1" 401 34
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Actas:                    Z:\GERENCIA\PRIVADA\Comités y reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+November 27, 2026 - 13:26:05
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+Unauthorized: /api/admin/temas
+"GET /api/admin/temas HTTP/1.1" 401 34
+Conflict: /api/admin/cerrar
+"POST /api/admin/cerrar HTTP/1.1" 409 102
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Actas:                    Z:\GERENCIA\PRIVADA\Comités y reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+November 27, 2026 - 14:02:20
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Actas:                    \\s6fs\sao6\GERENCIA\PRIVADA\Comites_reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+November 30, 2026 - 11:43:50
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Actas:                    \\s6fs\sao6\GERENCIA\PRIVADA\Comites_reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+December 01, 2026 - 10:21:01
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+----------------------------------------
+Exception occurred during processing of request from ('172.16.12.91', 60245)
+Traceback (most recent call last):
+  File "C:\ProgramData\anaconda3\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ProgramData\anaconda3\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\ProgramData\anaconda3\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "C:\Users\melisa.rojas\AppData\Roaming\Python\Python313\site-packages\django\core\servers\basehttp.py", line 230, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\melisa.rojas\AppData\Roaming\Python\Python313\site-packages\django\core\servers\basehttp.py", line 238, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\ProgramData\anaconda3\Lib\socket.py", line 719, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+TimeoutError: [WinError 10060] Se produjo un error durante el intento de conexión ya que la parte conectada no respondió adecuadamente tras un periodo de tiempo, o bien se produjo un error en la conexión establecida ya que el host conectado no ha podido responder
+----------------------------------------
+============================================================
+ Portal de compromisos SAO6 · prueba1 (Django)
+ Abrir en este equipo:     http://localhost:8050
+ Desde otros equipos:      http://S6-GER-P03:8050
+ Panel de datos (Django):  http://localhost:8050/admin
+ Sistema:                  Windows
+ Actas:                    Z:\GERENCIA\PRIVADA\Comites_reuniones
+ Revisa las actas y el listado a las 11:00 y 16:00.
+ No cierres esta ventana mientras el portal deba estar disponible.
+============================================================
+December 01, 2026 - 13:07:27
+Django version 5.2.19, using settings 'portal_sao6.settings'
+Starting development server at http://0.0.0.0:8050/
+Quit the server with CTRL-BREAK.
+
+WARNING: This is a development server. Do not use it in a production setting. Use a production WSGI or ASGI server instead.
+For more information on production servers see: https://docs.djangoproject.com/en/5.2/howto/deployment/
+Unauthorized: /api/sesion
+"GET /api/sesion HTTP/1.1" 401 34
+Bad Request: /api/entrar
+"POST /api/entrar HTTP/1.1" 400 67
